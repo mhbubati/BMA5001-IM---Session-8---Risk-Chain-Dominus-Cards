@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>🎲 Risk Dominoes — Fixed</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #c0392b 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 30px;
+            padding: 20px 15px;
+            max-width: 1200px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 2.2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 15px;
+            font-style: italic;
+            font-size: 1.1em;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .score-board {
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #27ae60;
+        }
+
+        .timer {
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #e67e22;
+        }
+
+        .chains-complete {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            font-size: 1.1em;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-primary:active {
+            background: #2ecc71;
+            transform: scale(0.97);
+        }
+
+        .btn-secondary {
+            background: #e67e22;
+            color: white;
+        }
+
+        .btn-secondary:active {
+            background: #d35400;
+            transform: scale(0.97);
+        }
+
+        .btn-info {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-info:active {
+            background: #2980b9;
+            transform: scale(0.97);
+        }
+
+        .timer-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #ecf0f1;
+            padding: 8px 15px;
+            border-radius: 40px;
+        }
+
+        .timer-toggle label {
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .timer-toggle input {
+            width: 50px;
+            height: 25px;
+            cursor: pointer;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 15px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 40px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1em;
+        }
+
+        .legend-color {
+            width: 25px;
+            height: 25px;
+            border-radius: 8px;
+        }
+
+        .color-cause { background: #e74c3c; }
+        .color-impact { background: #f39c12; }
+        .color-response { background: #27ae60; }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 15px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid transparent;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-size: 1.1em;
+            line-height: 1.4;
+            position: relative;
+            user-select: none;
+        }
+
+        .card.cause {
+            background: #fef5f5;
+            border-left: 8px solid #e74c3c;
+        }
+
+        .card.impact {
+            background: #fef9e7;
+            border-left: 8px solid #f39c12;
+        }
+
+        .card.response {
+            background: #f0f9f0;
+            border-left: 8px solid #27ae60;
+        }
+
+        .card.selected {
+            border: 3px solid #3498db;
+            transform: scale(1.02);
+            box-shadow: 0 12px 20px rgba(52, 152, 219, 0.3);
+        }
+
+        .card.matched {
+            opacity: 0.8;
+            cursor: default;
+            pointer-events: none;
+            filter: brightness(0.95);
+        }
+
+        .card.matched::after {
+            content: "✓";
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            font-size: 2em;
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .card.wrong-pair {
+            border-color: #e74c3c;
+            animation: shake 0.3s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .card-type-badge {
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            font-size: 0.8em;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 12px;
+            color: white;
+        }
+
+        .badge-cause { background: #e74c3c; }
+        .badge-impact { background: #f39c12; }
+        .badge-response { background: #27ae60; }
+
+        .card-text {
+            margin-top: 15px;
+            font-size: 1em;
+        }
+
+        .chains-container {
+            margin: 20px 0;
+        }
+
+        .chain-group {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 5px solid #3498db;
+        }
+
+        .chain-group h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .chain-cards {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .chain-card {
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+            flex: 1;
+            min-width: 120px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-size: 0.9em;
+        }
+
+        .chain-card.cause { border-top: 3px solid #e74c3c; }
+        .chain-card.impact { border-top: 3px solid #f39c12; }
+        .chain-card.response { border-top: 3px solid #27ae60; }
+
+        .explanation-box {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1em;
+            resize: vertical;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 20px;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+            font-size: 1.3em;
+        }
+
+        .feedback.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .feedback.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .feedback.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            display: block;
+        }
+
+        .celebration-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .celebration-overlay.active {
+            display: flex;
+        }
+
+        .celebration-message {
+            background: linear-gradient(135deg, #2c3e50, #c0392b);
+            color: white;
+            padding: 30px 40px;
+            border-radius: 60px;
+            font-size: 2.2em;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            animation: popIn 0.5s ease-out;
+            border: 4px solid gold;
+            max-width: 90%;
+        }
+
+        .celebration-message span {
+            display: block;
+            font-size: 0.5em;
+            margin-top: 10px;
+            color: #ffd700;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+        }
+
+        #confetti-canvas.active {
+            display: block;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px 20px;
+            border-radius: 40px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .modal-content h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 2.2em;
+        }
+
+        .modal-content p {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.5;
+            font-size: 1.2em;
+        }
+
+        .modal-content ul {
+            text-align: left;
+            margin-bottom: 25px;
+            padding-left: 25px;
+        }
+
+        .modal-content li {
+            margin-bottom: 12px;
+            color: #555;
+            font-size: 1.2em;
+        }
+
+        .modal-btn {
+            background: #c0392b;
+            color: white;
+            border: none;
+            padding: 18px 30px;
+            border-radius: 60px;
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .modal-btn:active {
+            background: #e74c3c;
+            transform: scale(0.97);
+        }
+
+        .final-score-popup {
+            background: white;
+            padding: 25px;
+            border-radius: 30px;
+            margin-top: 15px;
+            text-align: center;
+            border: 4px solid gold;
+        }
+
+        .final-score-popup h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.6em;
+        }
+
+        .final-score-popup .score {
+            font-size: 3em;
+            color: #c0392b;
+            font-weight: bold;
+        }
+
+        .wrong-message {
+            color: #e74c3c;
+            font-weight: bold;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 10px;
+            background: #fadbd8;
+            text-align: center;
+            font-size: 1.2em;
+        }
+
+        .game-info {
+            text-align: center;
+            margin: 10px 0;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            font-size: 1.2em;
+        }
+
+        /* hint for building chain */
+        .building-hint {
+            background: #e8f0fe;
+            padding: 8px 15px;
+            border-radius: 40px;
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .selected-cards {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 10px 0;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            flex-wrap: wrap;
+        }
+
+        .selected-card-pill {
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-size: 0.9em;
+            font-weight: bold;
+            color: white;
+        }
+
+        .pill-cause { background: #e74c3c; }
+        .pill-impact { background: #f39c12; }
+        .pill-response { background: #27ae60; }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .game-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .legend {
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+            }
+            
+            .btn {
+                padding: 10px 16px;
+                font-size: 1em;
+            }
+            
+            .card {
+                font-size: 0.95em;
+                padding: 15px 10px;
+            }
+            
+            .modal-content {
+                padding: 20px 15px;
+            }
+            
+            .modal-content h2 {
+                font-size: 1.8em;
+            }
+            
+            .modal-btn {
+                padding: 15px 20px;
+                font-size: 1.3em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <audio id="winSound" preload="auto">
+        <source src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="introModal" class="modal" style="display: flex;">
+        <div class="modal-content">
+            <h2>🎲 Risk Dominoes — Digital</h2>
+            <p><strong>Connect Cause → Impact → Response</strong></p>
+            <ul>
+                <li>🔴 <strong>Cause</strong> — What triggers the risk</li>
+                <li>🟡 <strong>Impact</strong> — What happens as a result</li>
+                <li>🟢 <strong>Response</strong> — How to prevent or solve</li>
+                <li>👆 Tap cards in order: Cause → Impact → Response (any order works!)</li>
+                <li>✨ Selected cards stay highlighted as you build your chain</li>
+                <li>✅ Complete all 5 chains to win</li>
+                <li>📝 Explain WHY they fit together</li>
+                <li>🎉 Confetti + sound when complete!</li>
+            </ul>
+            <p><strong>Ready to manage risks?</strong></p>
+            <button class="modal-btn" onclick="startGame()">Let's Go!</button>
+        </div>
+    </div>
+
+    <div id="celebrationOverlay" class="celebration-overlay">
+        <div class="celebration-message">
+            🎲 RISK MASTER! 🎲
+            <span>✨ ALL CHAINS COMPLETE ✨</span>
+        </div>
+    </div>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="game-container">
+        <h1>🎲 Risk Dominoes</h1>
+        <div class="subtitle">Connect Cause → Impact → Response</div>
+
+        <div class="legend">
+            <div class="legend-item"><span class="legend-color color-cause"></span> Cause (Risk Trigger)</div>
+            <div class="legend-item"><span class="legend-color color-impact"></span> Impact (Consequence)</div>
+            <div class="legend-item"><span class="legend-color color-response"></span> Response (Solution)</div>
+        </div>
+
+        <div class="game-header">
+            <div class="score-board">Score: <span id="score">0</span></div>
+            <div class="timer">⏱️ <span id="timer">05:00</span></div>
+            <div class="chains-complete">Chains: <span id="chainsComplete">0</span>/5</div>
+            <div class="button-group">
+                <div class="timer-toggle">
+                    <label for="timerToggle">Timer:</label>
+                    <input type="checkbox" id="timerToggle" checked onchange="toggleTimer()">
+                </div>
+                <button class="btn btn-info" onclick="showInstructions()">📋 Help</button>
+                <button class="btn btn-secondary" onclick="resetGame()">🔄 New Game</button>
+            </div>
+        </div>
+
+        <div class="game-info">
+            👆 Tap cards to build your chain • Selected cards stay highlighted
+        </div>
+
+        <!-- dynamic hint: current building chain -->
+        <div id="buildingHint" class="building-hint" style="display: none;"></div>
+        
+        <!-- selected cards display -->
+        <div id="selectedCardsDisplay" class="selected-cards"></div>
+
+        <div id="cardsGrid" class="cards-grid">
+            <!-- Cards will be dynamically added here -->
+        </div>
+
+        <div id="wrongMessage" class="wrong-message" style="display: none;"></div>
+        <div id="feedback-message" class="feedback"></div>
+        
+        <div id="completedChains" class="chains-container">
+            <!-- Completed chains will appear here -->
+        </div>
+
+        <div id="finalScorePopup" class="final-score-popup" style="display: none;">
+            <h3>🎯 Final Score</h3>
+            <div class="score" id="finalScore">0</div>
+            <p style="margin-top: 10px;">You connected all risk chains! 🌟</p>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const winSound = document.getElementById('winSound');
+            
+            // Complete risk chains — 5 sets
+            const riskChains = [
+                {
+                    cause: "Supplier fails to deliver components on time",
+                    impact: "Production is delayed by 3 weeks",
+                    response: "Use dual suppliers + penalty clauses",
+                    explanation: ""
+                },
+                {
+                    cause: "Bad PR on social media",
+                    impact: "Customer trust declines",
+                    response: "Transparent communication + rapid response team",
+                    explanation: ""
+                },
+                {
+                    cause: "Unexpected software bug",
+                    impact: "App crashes during launch",
+                    response: "Beta testing + emergency patch team",
+                    explanation: ""
+                },
+                {
+                    cause: "Key employee leaves suddenly",
+                    impact: "Project knowledge gap appears",
+                    response: "Cross-training + documentation",
+                    explanation: ""
+                },
+                {
+                    cause: "Currency exchange rate fluctuates",
+                    impact: "International profits decrease",
+                    response: "Hedging + diversify markets",
+                    explanation: ""
+                }
+            ];
+
+            // Build all cards
+            let allCards = [];
+            riskChains.forEach((chain, chainIndex) => {
+                allCards.push({
+                    id: `cause-${chainIndex}`,
+                    chainIndex: chainIndex,
+                    type: 'cause',
+                    text: chain.cause,
+                    matched: false
+                });
+                allCards.push({
+                    id: `impact-${chainIndex}`,
+                    chainIndex: chainIndex,
+                    type: 'impact',
+                    text: chain.impact,
+                    matched: false
+                });
+                allCards.push({
+                    id: `response-${chainIndex}`,
+                    chainIndex: chainIndex,
+                    type: 'response',
+                    text: chain.response,
+                    matched: false
+                });
+            });
+
+            // Game state
+            let cards = [];
+            let score = 0;
+            let timeLeft = 300; // 5 minutes
+            let timerInterval;
+            let gameActive = false;
+            let gameCompleted = false;
+            let chainsComplete = 0;
+            let timerEnabled = true;
+            let currentChain = []; // stores card objects for the current chain being built
+
+            let confettiCanvas = document.getElementById('confetti-canvas');
+            let confettiCtx = confettiCanvas.getContext('2d');
+            let confettiParticles = [];
+            let animationFrame = null;
+
+            // helper functions
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            function initGame() {
+                cards = shuffleArray(allCards.map(c => ({ ...c, matched: false }))); // fresh copy
+                chainsComplete = 0;
+                score = 0;
+                timeLeft = 300;
+                gameCompleted = false;
+                currentChain = [];
+                
+                updateScore();
+                updateTimer();
+                updateChainsComplete();
+                document.getElementById('finalScorePopup').style.display = 'none';
+                document.getElementById('celebrationOverlay').classList.remove('active');
+                document.getElementById('wrongMessage').style.display = 'none';
+                document.getElementById('completedChains').innerHTML = '';
+                document.getElementById('buildingHint').style.display = 'none';
+                document.getElementById('selectedCardsDisplay').innerHTML = '';
+                stopConfetti();
+                renderCards();
+            }
+
+            function startGame() {
+                document.getElementById('introModal').style.display = 'none';
+                gameActive = true;
+                if (timerEnabled) {
+                    if (timerInterval) clearInterval(timerInterval);
+                    timerInterval = setInterval(updateTimerTick, 1000);
+                }
+                showFeedback('Game started! Build your risk chains.', 'info');
+            }
+
+            function showInstructions() {
+                document.getElementById('introModal').style.display = 'flex';
+            }
+
+            function toggleTimer() {
+                timerEnabled = document.getElementById('timerToggle').checked;
+                if (gameActive) {
+                    if (timerEnabled) {
+                        if (timerInterval) clearInterval(timerInterval);
+                        timerInterval = setInterval(updateTimerTick, 1000);
+                    } else {
+                        if (timerInterval) clearInterval(timerInterval);
+                    }
+                }
+            }
+
+            function renderCards() {
+                const grid = document.getElementById('cardsGrid');
+                grid.innerHTML = '';
+                
+                cards.forEach((card) => {
+                    if (card.matched) return; // Don't show matched cards
+                    
+                    const cardElement = document.createElement('div');
+                    cardElement.className = `card ${card.type}`;
+                    
+                    // Check if this card is in the current chain
+                    if (currentChain.some(c => c.id === card.id)) {
+                        cardElement.classList.add('selected');
+                    }
+                    
+                    cardElement.setAttribute('data-id', card.id);
+                    cardElement.setAttribute('data-chain', card.chainIndex);
+                    cardElement.setAttribute('data-type', card.type);
+                    
+                    cardElement.innerHTML = `
+                        <span class="card-type-badge badge-${card.type}">${card.type}</span>
+                        <div class="card-text">${card.text}</div>
+                    `;
+                    
+                    cardElement.addEventListener('click', () => handleCardClick(card.id));
+                    
+                    grid.appendChild(cardElement);
+                });
+                
+                // If no cards left, show completion message
+                if (grid.children.length === 0 && !gameCompleted && chainsComplete === 5) {
+                    grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; font-size:1.3em;">🎉 All chains complete! 🎉</div>';
+                }
+
+                // update building hint and selected display
+                updateBuildingHint();
+                updateSelectedDisplay();
+            }
+
+            function updateSelectedDisplay() {
+                const displayDiv = document.getElementById('selectedCardsDisplay');
+                if (currentChain.length === 0) {
+                    displayDiv.innerHTML = '';
+                    return;
+                }
+                
+                let html = '<strong>Building chain:</strong> ';
+                currentChain.forEach(card => {
+                    html += `<span class="selected-card-pill pill-${card.type}">${card.type}</span> `;
+                });
+                displayDiv.innerHTML = html;
+            }
+
+            function updateBuildingHint() {
+                const hintDiv = document.getElementById('buildingHint');
+                if (!gameActive || gameCompleted || currentChain.length === 0) {
+                    hintDiv.style.display = 'none';
+                    return;
+                }
+                
+                const neededTypes = ['cause', 'impact', 'response'].filter(t => !currentChain.some(c => c.type === t));
+                if (neededTypes.length > 0) {
+                    hintDiv.style.display = 'block';
+                    hintDiv.textContent = `⏳ Need a ${neededTypes[0].toUpperCase()} card from the same risk (Chain ${currentChain[0].chainIndex + 1})`;
+                } else {
+                    hintDiv.style.display = 'none';
+                }
+            }
+
+            function showWrongMessage(message) {
+                const msgEl = document.getElementById('wrongMessage');
+                msgEl.textContent = message;
+                msgEl.style.display = 'block';
+                
+                setTimeout(() => {
+                    msgEl.style.display = 'none';
+                }, 2000);
+            }
+
+            function addCompletedChain(chainIndex) {
+                const chain = riskChains[chainIndex];
+                const container = document.getElementById('completedChains');
+                
+                // Check if this chain is already displayed
+                if (document.getElementById(`chain-${chainIndex}`)) {
+                    return;
+                }
+                
+                const chainDiv = document.createElement('div');
+                chainDiv.className = 'chain-group';
+                chainDiv.id = `chain-${chainIndex}`;
+                
+                chainDiv.innerHTML = `
+                    <h3>✅ Chain ${chainsComplete} (Risk ${chainIndex+1})</h3>
+                    <div class="chain-cards">
+                        <div class="chain-card cause">${chain.cause}</div>
+                        <div class="chain-card impact">${chain.impact}</div>
+                        <div class="chain-card response">${chain.response}</div>
+                    </div>
+                    <textarea class="explanation-box" placeholder="Explain WHY these three cards fit together (e.g., 'This cause leads to this impact, and this response addresses it...')" onchange="saveExplanation(${chainIndex}, this.value)"></textarea>
+                `;
+                
+                container.appendChild(chainDiv);
+            }
+
+            // Save explanation (needs to be global for onclick)
+            window.saveExplanation = function(chainIndex, text) {
+                riskChains[chainIndex].explanation = text;
+            };
+
+            function handleCardClick(cardId) {
+                if (!gameActive || gameCompleted) {
+                    showFeedback('Game not active. Reset to play.', 'error');
+                    return;
+                }
+                
+                const card = cards.find(c => c.id === cardId);
+                if (!card || card.matched) return;
+                
+                // Case 1: No cards in current chain -> start new chain
+                if (currentChain.length === 0) {
+                    currentChain = [card];
+                    renderCards();
+                    return;
+                }
+                
+                // Case 2: Clicked card is already in current chain -> remove it (toggle off)
+                if (currentChain.some(c => c.id === cardId)) {
+                    currentChain = currentChain.filter(c => c.id !== cardId);
+                    renderCards();
+                    return;
+                }
+                
+                // Case 3: Adding a new card to existing chain
+                const firstCard = currentChain[0];
+                
+                // Check if same chain index
+                if (firstCard.chainIndex !== card.chainIndex) {
+                    // Different chain - wrong match
+                    showWrongMessage('❌ Cards must be from the same risk chain!');
+                    
+                    // Visual feedback
+                    const elements = document.querySelectorAll(`[data-id="${cardId}"], [data-id="${firstCard.id}"]`);
+                    elements.forEach(el => {
+                        if (el) el.classList.add('wrong-pair');
+                    });
+                    
+                    setTimeout(() => {
+                        elements.forEach(el => {
+                            if (el) el.classList.remove('wrong-pair');
+                        });
+                    }, 800);
+                    
+                    return;
+                }
+                
+                // Check if type already exists in chain
+                if (currentChain.some(c => c.type === card.type)) {
+                    showWrongMessage(`❌ You already have a ${card.type} card in this chain!`);
+                    
+                    const element = document.querySelector(`[data-id="${cardId}"]`);
+                    if (element) {
+                        element.classList.add('wrong-pair');
+                        setTimeout(() => {
+                            element.classList.remove('wrong-pair');
+                        }, 800);
+                    }
+                    return;
+                }
+                
+                // Valid card - add to chain
+                currentChain.push(card);
+                
+                // Check if we now have all three types
+                const types = currentChain.map(c => c.type);
+                const hasAllThree = types.includes('cause') && types.includes('impact') && types.includes('response');
+                
+                if (hasAllThree) {
+                    // Chain complete! Mark all three as matched
+                    currentChain.forEach(c => {
+                        const foundCard = cards.find(card => card.id === c.id);
+                        if (foundCard) foundCard.matched = true;
+                    });
+                    
+                    chainsComplete++;
+                    score += 50;
+                    updateScore();
+                    updateChainsComplete();
+                    
+                    // Add to completed chains display
+                    addCompletedChain(firstCard.chainIndex);
+                    
+                    showFeedback('✅ Chain complete! +50 points', 'success');
+                    
+                    // Check if all chains complete
+                    if (chainsComplete === 5) {
+                        gameActive = false;
+                        gameCompleted = true;
+                        if (timerInterval) clearInterval(timerInterval);
+                        
+                        const timeBonus = timeLeft > 0 ? Math.floor(timeLeft / 2) : 0;
+                        score += 100 + timeBonus;
+                        updateScore();
+                        
+                        celebrateWin();
+                        
+                        document.getElementById('finalScore').textContent = score;
+                        document.getElementById('finalScorePopup').style.display = 'block';
+                        
+                        showFeedback(`🎉 ALL CHAINS COMPLETE! +100 bonus +${timeBonus} speed bonus!`, 'success');
+                    }
+                    
+                    // Clear current chain
+                    currentChain = [];
+                }
+                
+                renderCards();
+            }
+
+            function celebrateWin() {
+                document.getElementById('celebrationOverlay').classList.add('active');
+                winSound.play().catch(e => console.log('Sound play failed:', e));
+                startConfetti();
+                
+                setTimeout(() => {
+                    document.getElementById('celebrationOverlay').classList.remove('active');
+                }, 5000);
+                
+                setTimeout(() => {
+                    stopConfetti();
+                }, 7000);
+            }
+
+            function startConfetti() {
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+                confettiCanvas.classList.add('active');
+                
+                for (let i = 0; i < 200; i++) {
+                    confettiParticles.push({
+                        x: Math.random() * confettiCanvas.width,
+                        y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+                        size: Math.random() * 10 + 3,
+                        speed: Math.random() * 6 + 3,
+                        color: `hsl(${Math.random() * 360}, 80%, 60%)`,
+                        rotation: Math.random() * 360
+                    });
+                }
+                
+                function animateConfetti() {
+                    if (!confettiCanvas.classList.contains('active')) return;
+                    
+                    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                    
+                    for (let i = 0; i < confettiParticles.length; i++) {
+                        const p = confettiParticles[i];
+                        p.y += p.speed;
+                        p.rotation += 2;
+                        
+                        if (p.y > confettiCanvas.height) {
+                            p.y = -10;
+                            p.x = Math.random() * confettiCanvas.width;
+                        }
+                        
+                        confettiCtx.save();
+                        confettiCtx.translate(p.x, p.y);
+                        confettiCtx.rotate(p.rotation * Math.PI / 180);
+                        confettiCtx.fillStyle = p.color;
+                        confettiCtx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+                        confettiCtx.restore();
+                    }
+                    
+                    animationFrame = requestAnimationFrame(animateConfetti);
+                }
+                
+                animateConfetti();
+            }
+
+            function stopConfetti() {
+                confettiCanvas.classList.remove('active');
+                if (animationFrame) {
+                    cancelAnimationFrame(animationFrame);
+                    animationFrame = null;
+                }
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                confettiParticles = [];
+            }
+
+            function updateTimerTick() {
+                if (!gameActive) return;
+                
+                timeLeft--;
+                updateTimer();
+                
+                if (timeLeft <= 0) {
+                    gameActive = false;
+                    clearInterval(timerInterval);
+                    showFeedback('⏰ Time\'s up! Reset to try again.', 'error');
+                }
+            }
+
+            function updateTimer() {
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                document.getElementById('timer').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            function updateScore() {
+                document.getElementById('score').textContent = score;
+            }
+
+            function updateChainsComplete() {
+                document.getElementById('chainsComplete').textContent = chainsComplete;
+            }
+
+            function showFeedback(message, type) {
+                const feedbackEl = document.getElementById('feedback-message');
+                feedbackEl.textContent = message;
+                feedbackEl.className = `feedback ${type}`;
+                feedbackEl.style.display = 'block';
+                
+                setTimeout(() => { 
+                    feedbackEl.style.display = 'none'; 
+                }, 3000);
+            }
+
+            function resetGame() {
+                if (timerInterval) clearInterval(timerInterval);
+                gameActive = false;
+                gameCompleted = false;
+                currentChain = [];
+                stopConfetti();
+                initGame();
+                document.getElementById('introModal').style.display = 'flex';
+                showFeedback('New game ready!', 'info');
+            }
+
+            window.addEventListener('resize', () => {
+                if (confettiCanvas.classList.contains('active')) {
+                    confettiCanvas.width = window.innerWidth;
+                    confettiCanvas.height = window.innerHeight;
+                }
+            });
+
+            // expose functions globally
+            window.startGame = startGame;
+            window.showInstructions = showInstructions;
+            window.toggleTimer = toggleTimer;
+            window.resetGame = resetGame;
+            window.saveExplanation = saveExplanation; // already global
+
+            // start
+            initGame();
+        })();
+    </script>
+</body>
+</html>
